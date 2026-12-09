@@ -14,7 +14,8 @@ site/                 # vše, co se posílá do prohlížeče (žádný build)
   content.js          # texty CZ/EN (základ)
   content-novy.js     # nové texty, přepisují content.js
   v/castice-tvary.js  # samotná stránka s tečkami (WebGL, záložní 2D plátno)
-  img/                # snímky Monty a FacilityFlow
+  img/                # snímky Monty a FacilityFlow: plné 1920 px + varianty -800 a -1200 (srcset);
+                      # cache 1 rok → při změně obrázku změnit jméno souboru
   favicon.svg, favicon-32.png, apple-touch-icon.png, icon-512.png
 server.mjs            # statický server bez závislostí (gzip, ETag, www → bez www)
 ```

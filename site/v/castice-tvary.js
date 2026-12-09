@@ -74,7 +74,7 @@
       </div>
     </div>
     <div class="pc-shot"><figure>
-      <div class="pc-mw pc-real" data-app="monty"><img src="img/monty-prehled.webp" width="1920" height="727" alt="${t.apps.monty.name}: ${t.apps.monty.shots[0]}" class="on" decoding="async"><img src="img/monty-faktury.webp" width="1920" height="727" alt="${t.apps.monty.name}: ${t.apps.monty.shots[1]}" decoding="async"></div>
+      <div class="pc-mw pc-real" data-app="monty"><img src="img/monty-prehled.webp" srcset="img/monty-prehled-800.webp 800w, img/monty-prehled-1200.webp 1200w, img/monty-prehled.webp 1920w" sizes="(min-width: 1180px) 1100px, calc(100vw - 40px)" loading="lazy" fetchpriority="low" width="1920" height="727" alt="${t.apps.monty.name}: ${t.apps.monty.shots[0]}" class="on" decoding="async"><img src="img/monty-faktury.webp" srcset="img/monty-faktury-800.webp 800w, img/monty-faktury-1200.webp 1200w, img/monty-faktury.webp 1920w" sizes="(min-width: 1180px) 1100px, calc(100vw - 40px)" loading="lazy" fetchpriority="low" width="1920" height="727" alt="${t.apps.monty.name}: ${t.apps.monty.shots[1]}" decoding="async"></div>
       <figcaption><span class="pc-tabs" role="group">${t.apps.monty.shots.map((s, i) => `<button type="button" data-i="${i}"${i ? '' : ' class="on"'}><span>${s}</span><span class="pc-tf" aria-hidden="true">${s}</span></button>`).join('')}</span><span class="pc-cap">${t.apps.real}</span></figcaption>
     </figure></div>
   </section>
@@ -91,7 +91,7 @@
       <div class="pc-slot"></div>
     </div>
     <div class="pc-shot"><figure>
-      <div class="pc-mw pc-real" data-app="ff"><img src="img/ff-prehled.webp" width="1920" height="798" alt="${t.apps.ff.name}: ${t.apps.ff.shots[0]}" class="on" decoding="async"><img src="img/ff-denik.webp" width="1920" height="798" alt="${t.apps.ff.name}: ${t.apps.ff.shots[1]}" decoding="async"></div>
+      <div class="pc-mw pc-real" data-app="ff"><img src="img/ff-prehled.webp" srcset="img/ff-prehled-800.webp 800w, img/ff-prehled-1200.webp 1200w, img/ff-prehled.webp 1920w" sizes="(min-width: 1180px) 1100px, calc(100vw - 40px)" loading="lazy" fetchpriority="low" width="1920" height="798" alt="${t.apps.ff.name}: ${t.apps.ff.shots[0]}" class="on" decoding="async"><img src="img/ff-denik.webp" srcset="img/ff-denik-800.webp 800w, img/ff-denik-1200.webp 1200w, img/ff-denik.webp 1920w" sizes="(min-width: 1180px) 1100px, calc(100vw - 40px)" loading="lazy" fetchpriority="low" width="1920" height="798" alt="${t.apps.ff.name}: ${t.apps.ff.shots[1]}" decoding="async"></div>
       <figcaption><span class="pc-tabs" role="group">${t.apps.ff.shots.map((s, i) => `<button type="button" data-i="${i}"${i ? '' : ' class="on"'}><span>${s}</span><span class="pc-tf" aria-hidden="true">${s}</span></button>`).join('')}</span><span class="pc-cap">${t.apps.real}</span></figcaption>
     </figure></div>
   </section>

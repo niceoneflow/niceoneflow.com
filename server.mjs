@@ -38,8 +38,10 @@ const files = new Map();
       gz: TEXT.has(ext) ? gzipSync(body, { level: 9 }) : null,
       type: TYPES[ext] || 'application/octet-stream',
       etag: '"' + createHash('sha1').update(body).digest('base64url').slice(0, 20) + '"',
-      // HTML a skripty se mohou měnit pod stejným jménem: prohlížeč se vždy zeptá (ETag), obrázky a ikony den
-      cache: ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=86400'
+      // HTML a skripty se mohou měnit pod stejným jménem: prohlížeč se vždy zeptá (ETag);
+      // snímky v img/ rok (při změně obrázku změnit i jméno souboru), ostatní (ikony) den
+      cache: ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache'
+        : url.startsWith('/img/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
     });
   }
 })(ROOT);
