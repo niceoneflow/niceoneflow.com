@@ -44,6 +44,8 @@ const files = new Map();
   }
 })(ROOT);
 files.set('/', files.get('/index.html'));
+// prohlížeče se samy ptají na /favicon.ico: PNG pod tímhle jménem berou všechny
+files.set('/favicon.ico', files.get('/favicon-32.png'));
 
 const SECURITY = {
   'X-Content-Type-Options': 'nosniff',

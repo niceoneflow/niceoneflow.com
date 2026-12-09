@@ -308,6 +308,7 @@ ${V} .pc-count span{display:none}
       let gl = null, g2 = null, MODE = 'gl';
       let PP = null, PL = null, UP = {}, UL = {}, BD = null, BS = null, BX = null, BL = null, SH = [];
       let dead = false;
+      let glWait = null, started = false, soft2D = false, lastFT = 0;   // soft2D: bez grafické karty, 30 snímků/s v rozlišení 1×   // KHR_parallel_shader_compile: shadery se kompilují na pozadí, kreslí se až po dokončení
       const D = 1100;   // vzdálenost kamery v pixelech (perspektiva)
       const VS_COMMON = `
 attribute vec4 a_p;
@@ -350,35 +351,61 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
 
       function initGL() {
         let c = null;
-        try { c = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' }); } catch (e) { c = null; }
+        // failIfMajorPerformanceCaveat: bez grafické karty (WebGL kreslené procesorem) raději lehčí plátno 2D
+        try { c = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); } catch (e) { c = null; }
         if (!c) return false;
         try {
+          // jen zadat kompilaci a linkování; na stav se ptáme až v glReady (dotaz na stav jinak blokuje stránku)
+          const ext = c.getExtension('KHR_parallel_shader_compile');
           const sh = (type, src) => {
             const s = c.createShader(type); SH.push(s);
             c.shaderSource(s, src); c.compileShader(s);
-            if (!c.getShaderParameter(s, c.COMPILE_STATUS)) throw new Error(c.getShaderInfoLog(s) || 'shader');
             return s;
           };
-          const prog = (vs, fs, names) => {
+          const prog = (vs, fs) => {
             const p = c.createProgram();
             c.attachShader(p, sh(c.VERTEX_SHADER, vs)); c.attachShader(p, sh(c.FRAGMENT_SHADER, fs));
             c.bindAttribLocation(p, 0, 'a_p');
             if (vs === VS_PT) c.bindAttribLocation(p, 1, 'a_s');
             c.linkProgram(p);
-            if (!c.getProgramParameter(p, c.LINK_STATUS)) throw new Error(c.getProgramInfoLog(p) || 'link');
-            const U = {};
-            names.forEach(k => { U[k] = c.getUniformLocation(p, k); });
-            return [p, U];
+            return p;
           };
-          const base = ['u_res', 'u_piv', 'u_rot', 'u_D'];
-          [PP, UP] = prog(VS_PT, FS_PT, base.concat(['u_px', 'u_gs', 'u_ga']));
-          [PL, UL] = prog(VS_LN, FS_LN, base.concat(['u_col']));
+          PP = prog(VS_PT, FS_PT);
+          PL = prog(VS_LN, FS_LN);
           BD = c.createBuffer(); BS = c.createBuffer(); BX = c.createBuffer(); BL = c.createBuffer();
           c.clearColor(13 / 255, 15 / 255, 18 / 255, 1);
           c.disable(c.DEPTH_TEST);
           c.enable(c.BLEND);
           c.blendFunc(c.SRC_ALPHA, c.ONE);
           gl = c;
+          glWait = ext || null;
+          if (!ext && !finishGL()) { freeGL(); return false; }
+          return true;
+        } catch (e) {
+          console.warn('WebGL se nespustilo, kreslí plátno 2D.', e);
+          return false;
+        }
+      }
+      // shadery hotové? 'wait' = ještě se kompilují, 'ok' = kreslit, 'fail' = přejít na 2D
+      function glReady() {
+        if (!glWait) return 'ok';
+        const k = glWait.COMPLETION_STATUS_KHR;
+        if (!gl.getProgramParameter(PP, k) || !gl.getProgramParameter(PL, k)) return 'wait';
+        glWait = null;
+        return finishGL() ? 'ok' : 'fail';
+      }
+      function finishGL() {
+        const c = gl;
+        try {
+          [PP, PL].forEach(p => {
+            if (c.getProgramParameter(p, c.LINK_STATUS)) return;
+            const bad = SH.find(s => !c.getShaderParameter(s, c.COMPILE_STATUS));
+            throw new Error((bad && c.getShaderInfoLog(bad)) || c.getProgramInfoLog(p) || 'link');
+          });
+          const U = (p, names) => { const o = {}; names.forEach(k => { o[k] = c.getUniformLocation(p, k); }); return o; };
+          const base = ['u_res', 'u_piv', 'u_rot', 'u_D'];
+          UP = U(PP, base.concat(['u_px', 'u_gs', 'u_ga']));
+          UL = U(PL, base.concat(['u_col']));
           return true;
         } catch (e) {
           console.warn('WebGL se nespustilo, kreslí plátno 2D.', e);
@@ -395,7 +422,7 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
           const lose = c.getExtension('WEBGL_lose_context');
           if (lose) lose.loseContext();
         } catch (e) { /* kontext už je pryč */ }
-        SH = []; gl = null; PP = PL = BD = BS = BX = BL = null;
+        SH = []; gl = null; glWait = null; PP = PL = BD = BS = BX = BL = null;
       }
       // náhradní plátno 2D (nové plátno, staré mohlo mít kontext WebGL)
       function to2D() {
@@ -404,15 +431,37 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
         c.className = 'pc-cv'; c.setAttribute('aria-hidden', 'true');
         cv.replaceWith(c);
         cv = c; MODE = '2d';
-        g2 = cv.getContext('2d');
+        g2 = cv.getContext('2d', { willReadFrequently: true });   // bez grafické karty: plátno počítané procesorem je rychlejší
       }
-      if (!initGL()) to2D();
+      // kreslení se spustí až podle probeGPU: s grafickou kartou WebGL, bez ní (WebGL kreslené procesorem) plátno 2D
+      function startCanvas(soft) {
+        soft2D = !!soft;
+        if (soft || !initGL()) to2D();
+        if (MODE === 'gl') ctx.on(cv, 'webglcontextlost', onLost);
+      }
+      // na vedlejším vlákně zjistit, jestli WebGL kreslí grafická karta: bez ní trvá už samotné vytvoření kontextu
+      // i přes sekundu a zablokovalo by stránku; výsledek: soft = true → plátno 2D
+      function probeGPU(done) {
+        let fin = false, w = null, url = '';
+        const end = soft => { if (fin) return; fin = true; if (w) { try { w.terminate(); } catch (e) { /* už skončil */ } } if (url) URL.revokeObjectURL(url); done(soft); };
+        if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return end(false);
+        try {
+          const src = "let r='none';try{const g=new OffscreenCanvas(1,1).getContext('webgl',{failIfMajorPerformanceCaveat:true});" +
+            "if(g){const i=g.getExtension('WEBGL_debug_renderer_info');r=String(i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER));" +
+            "const l=g.getExtension('WEBGL_lose_context');if(l)l.loseContext();}}catch(e){}postMessage(r);";
+          url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+          w = new Worker(url);
+        } catch (e) { return end(false); }
+        // 'none' = ve vlákně WebGL není (starší prohlížeč): rozhodne až pokus na hlavním vlákně
+        w.onmessage = e => { const r = String(e.data); end(r !== 'none' && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(r)); };
+        w.onerror = () => end(false);
+        ctx.timeout(() => end(false), 2500);   // vlákno neodpovídá (např. zablokované): zkusit WebGL na hlavním vlákně
+      }
       function onLost(e) {
         if (dead) return;
         e.preventDefault();
         to2D(); size(true);
       }
-      if (MODE === 'gl') ctx.on(cv, 'webglcontextlost', onLost);
 
       /* ================= částice ================= */
       const nEl = ctx.$('.pc-n'), cEl = ctx.$('.pc-count');
@@ -424,10 +473,34 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
       const EX = new Float32Array(EXMAX * 5);
       const LN = new Float32Array(LMAX * 8);
       let exN = 0, lnN = 0;
+      // qual: podíl teček podle výkonu zařízení (sníží ho hlídání času snímku, viz budget)
+      let qual = 1;
+      const NMIN = 6000;
       const wantN = () => {
         const a = innerWidth * innerHeight;
-        return MODE === 'gl' ? Math.round(Math.max(30000, Math.min(72000, a / 20))) : Math.round(Math.max(3000, Math.min(9000, a / 145)));
+        const n = MODE === 'gl' ? Math.max(innerWidth < 700 ? 16000 : 30000, Math.min(72000, a / 20)) : Math.max(3000, Math.min(9000, a / 145));
+        return Math.round(Math.max(Math.min(n, NMIN), n * qual));
       };
+      // hlídání výkonu: když výpočet snímku na hlavním vlákně trvá dlouho (nebo snímky chodí pomalu),
+      // ubrat tečky; pole zůstanou, jen se zpracovává menší počet a tvar se přepočítá
+      let bwSkip = 45, bwN = 0, bwOver = 0;
+      function budget(ms, dt) {
+        if (RM || N <= NMIN) return;
+        if (bwSkip > 0) { bwSkip--; return; }
+        bwN++;
+        if (ms > 7 || dt > 45) bwOver++;
+        if (bwN < 40) return;
+        const over = bwOver / bwN;
+        bwN = 0; bwOver = 0;
+        if (over < 0.5) return;
+        qual *= 0.6;
+        const n = Math.min(N, wantN());
+        if (n >= N) return;
+        N = n; NB = Math.round(N * 0.8);
+        curKey = ''; skipFF = true; dirty = true; SN = 0; GN = 0;
+        if (nEl && intro !== 0) nEl.textContent = fmt(N);
+        bwSkip = 30;
+      }
 
       let intro = RM ? 2 : 0;
       let tStart = performance.now();
@@ -480,7 +553,7 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
       }
 
       function size(force) {
-        DPR = Math.min(MODE === 'gl' ? 2 : 1.5, devicePixelRatio || 1);
+        DPR = Math.min(MODE === 'gl' ? 2 : soft2D ? 1 : 1.5, devicePixelRatio || 1);
         W = innerWidth; H = innerHeight;
         cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
         if (force || !X || Math.abs(N - wantN()) > N * 0.12) alloc();
@@ -1141,7 +1214,7 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
       ctx.on(window, 'pointercancel', () => { curEl.classList.remove('down'); endHold(false); });
       ctx.on(document.documentElement, 'mouseleave', () => { pIn = false; });
       ctx.on(window, 'blur', () => { pIn = false; endHold(false); });
-      ctx.on(window, 'resize', () => { sizeWord(); size(); });
+      ctx.on(window, 'resize', () => { sizeWord(); if (started) size(); });
 
       /* ================= pohyb ================= */
       let hxo = 0, hyo = 0, hnx = 0, hny = 0;
@@ -1515,13 +1588,15 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
         c.useProgram(PP);
         c.uniform2f(UP.u_res, W, H); c.uniform3f(UP.u_piv, PIV[0], PIV[1], 0); c.uniformMatrix3fv(UP.u_rot, false, TRc); c.uniform1f(UP.u_D, D);
         c.uniform1f(UP.u_px, DPR);
-        c.bindBuffer(c.ARRAY_BUFFER, BD); c.bufferSubData(c.ARRAY_BUFFER, 0, DYN);
+        c.bindBuffer(c.ARRAY_BUFFER, BD); c.bufferSubData(c.ARRAY_BUFFER, 0, N * 4 < DYN.length ? DYN.subarray(0, N * 4) : DYN);
         c.enableVertexAttribArray(0); c.vertexAttribPointer(0, 4, c.FLOAT, false, 16, 0);
         c.bindBuffer(c.ARRAY_BUFFER, BS);
         c.enableVertexAttribArray(1); c.vertexAttribPointer(1, 1, c.FLOAT, false, 4, 0);
         // jemná záře kolem tvarů: část teček ještě jednou, velká a skoro průhledná
-        c.uniform1f(UP.u_gs, 4.2); c.uniform1f(UP.u_ga, 0.032);
-        c.drawArrays(c.POINTS, 0, Math.round(N / 4));
+        if (qual > 0.5) {
+          c.uniform1f(UP.u_gs, 4.2); c.uniform1f(UP.u_ga, 0.032);
+          c.drawArrays(c.POINTS, 0, Math.round(N / 4));
+        }
         c.uniform1f(UP.u_gs, 1); c.uniform1f(UP.u_ga, 1);
         c.drawArrays(c.POINTS, 0, N);
         if (exN) {
@@ -1606,12 +1681,11 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
       }
 
       sizeWord();
-      size(true);
       waitFont();
-      if (nEl) nEl.textContent = fmt(RM ? N : 0);
 
-      ctx.raf(time => {
+      const frame = time => {
         if (dead) return;
+        if (soft2D) { if (time - lastFT < 30) return; lastFT = time; }
         if (!introChecked) {
           introChecked = true;
           prevSY = scrollY; tStart = time;
@@ -1696,6 +1770,7 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
         if (RM || (dirty && PIV[0] === 0)) { PIV[0] = pvx; PIV[1] = pvy; }
         else { PIV[0] += (pvx - PIV[0]) * Math.min(1, 0.12 * f); PIV[1] += (pvy - PIV[1]) * Math.min(1, 0.12 * f); }
         tiltFrame();
+        const w0 = performance.now();
         update(dt, RM ? 0 : sd, time);
         if (hold && charge >= 1) blast();
         lnN = 0; exN = 0;
@@ -1707,8 +1782,21 @@ void main(){ gl_FragColor = vec4(u_col, v_a); }`;
         }
         if (entry && entry.unit && shapeA > 0.01) orbFrame(f, time);
         fxFrame(time);
-        if (MODE === 'gl' && gl) drawGL(); else if (g2) draw2D();
+        if (MODE === 'gl' && gl) {
+          const st = glReady();
+          if (st === 'ok') drawGL();
+          else if (st === 'fail') { to2D(); size(true); }
+        } else if (g2) draw2D();
+        budget(performance.now() - w0, dt);
         dirty = false;
+      };
+      probeGPU(soft => {
+        if (dead || started) return;
+        started = true;
+        startCanvas(soft);
+        size(true);
+        if (nEl) nEl.textContent = fmt(RM ? N : 0);
+        ctx.raf(frame);
       });
 
       return () => {
