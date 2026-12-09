@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>NiceOneFlow – webové aplikace na míru</title>
+<meta name="description" content="Stavíme webové aplikace na míru pro firmy, kterým už nestačí Excel. Navrhneme a naprogramujeme aplikaci podle toho, jak u vás práce opravdu probíhá, a po spuštění ji provozujeme a dál upravujeme.">
+<meta name="theme-color" content="#090e11">
+<link rel="canonical" href="https://niceoneflow.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://niceoneflow.com/">
+<meta property="og:title" content="NiceOneFlow – webové aplikace na míru">
+<meta property="og:description" content="Stavíme webové aplikace na míru. Pro firmy, kterým už nestačí Excel.">
+<meta property="og:image" content="https://niceoneflow.com/icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* NiceOneFlow web: stránka s tečkami (v/castice-tvary.js), texty content.js + content-novy.js, lišta vpravo dole jen CZ/EN */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+#stage{min-height:100vh}
+#stage[aria-busy=true]{display:grid;place-items:center;font:500 14px/1.4 system-ui,sans-serif;color:#888}
+.nof-root{position:relative;min-height:100vh}
+.nof-err{display:grid;gap:6px;place-content:center;min-height:60vh;padding:24px;font:15px/1.5 system-ui,sans-serif;color:#b3261e;text-align:center}
+.nof-wip{min-height:100vh;color:#555;font-size:17px;background:#f4f4f4}
+.nof-bar{position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(20,20,22,.8);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px -12px rgba(0,0,0,.55);color:#fff;font:500 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:auto;max-width:calc(100vw - 24px)}
+.nof-bar button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;border-radius:999px;height:34px;min-width:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap}
+.nof-bar button:hover{background:rgba(255,255,255,.12)}
+.nof-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nb-lang{display:flex;background:rgba(255,255,255,.08);border-radius:999px;padding:2px}
+.nb-lang button{height:30px;min-width:36px;padding:0 8px;font-size:12px;font-weight:600}
+.nb-lang button[aria-pressed=true]{background:#fff;color:#111}
+</style>
+</head>
+<body>
+<main id="stage" aria-busy="true">Načítám…</main>
+<nav class="nof-bar" id="nofBar" aria-label="Jazyk">
+  <div class="nb-lang" role="group"><button type="button" data-lang="cs">CZ</button><button type="button" data-lang="en">EN</button></div>
+</nav>
+<script src="content.js"></script>
+<script src="content-novy.js"></script>
+<script src="core.js"></script>
+</body>
+</html>
