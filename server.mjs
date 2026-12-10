@@ -18,6 +18,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
@@ -41,7 +42,7 @@ const files = new Map();
       // HTML a skripty se mohou měnit pod stejným jménem: prohlížeč se vždy zeptá (ETag);
       // snímky v img/ rok (při změně obrázku změnit i jméno souboru), ostatní (ikony) den
       cache: ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache'
-        : url.startsWith('/img/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
+        : /^\/(img|fonts)\//.test(url) ? 'public, max-age=31536000, immutable' : 'public, max-age=86400'
     });
   }
 })(ROOT);

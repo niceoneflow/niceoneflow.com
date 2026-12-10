@@ -15,15 +15,14 @@
 <meta property="og:title" content="NiceOneFlow – webové aplikace na míru">
 <meta property="og:description" content="Stavíme webové aplikace na míru. Pro firmy, kterým už nestačí Excel.">
 <meta property="og:image" content="https://niceoneflow.com/icon-512.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- stránka s tečkami: stáhnout hned, ne až po core.js -->
 <link rel="preload" href="v/castice-tvary.js" as="script">
-<!-- písma neblokují vykreslení (stejná adresa, jakou pak načte core.js, takže se stáhnou jen jednou) -->
-<link rel="preload" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Montserrat:wght@800&amp;display=swap" as="style">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Montserrat:wght@800&amp;display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Montserrat:wght@800&amp;display=swap"></noscript>
+<!-- písma jsou vlastní (fonts/, jen znaky webu), Sora hned: logo a slovo z teček -->
+<link rel="preload" href="fonts/sora-1.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Sora;src:url(fonts/sora-1.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter-1.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:Montserrat;src:url(fonts/montserrat-1.woff2) format("woff2");font-weight:800;font-display:swap}
 /* NiceOneFlow web: stránka s tečkami (v/castice-tvary.js), texty content.js + content-novy.js, lišta vpravo dole jen CZ/EN */
 *{box-sizing:border-box}
 html,body{margin:0}

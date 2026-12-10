@@ -16,6 +16,9 @@ site/                 # vše, co se posílá do prohlížeče (žádný build)
   v/castice-tvary.js  # samotná stránka s tečkami (WebGL, záložní 2D plátno)
   img/                # snímky Monty a FacilityFlow: plné 1920 px + varianty -800 a -1200 (srcset);
                       # cache 1 rok → při změně obrázku změnit jméno souboru
+  fonts/              # Sora, Inter, Montserrat jako vlastní woff2, oříznuté na znaky webu (CZ/EN);
+                      # Montserrat jen na „monty“. Nový znak v textech mimo běžnou češtinu/angličtinu
+                      # → písmo znovu vygenerovat (fontTools: instancer + subset) a zvýšit číslo v názvu
   favicon.svg, favicon-32.png, apple-touch-icon.png, icon-512.png
 server.mjs            # statický server bez závislostí (gzip, ETag, www → bez www)
 ```

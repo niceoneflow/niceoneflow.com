@@ -180,16 +180,6 @@
     return o;
   };
   const texts = () => (ver === 'novy' && window.NOF_CONTENT_NEW ? merge(window.NOF_CONTENT[lang], window.NOF_CONTENT_NEW[lang]) : window.NOF_CONTENT[lang]);
-  const fontsLoaded = new Set();
-
-  function loadFonts(q) {
-    if (!q || fontsLoaded.has(q)) return;
-    fontsLoaded.add(q);
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?' + q + '&display=swap';
-    document.head.appendChild(l);
-  }
 
   function ensure(id) {
     if (registry[id]) return Promise.resolve();
@@ -336,7 +326,6 @@
     unmount();
     stage.textContent = '';
     const def = registry[id];
-    loadFonts(def.fonts);
     const root = document.createElement('div');
     root.className = 'nof-root v-' + id;
     stage.appendChild(root);
