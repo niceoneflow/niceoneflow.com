@@ -34,6 +34,16 @@ npm run dev    # http://localhost:8080
 
 ## Nasazení
 
-- **Hosting:** Railway, projekt `niceoneflow.com`, start `node server.mjs`
-- **CI/CD:** push na `main` (GitHub `lubossamaj/niceoneflow.com`) se nasadí sám
+- **Hosting:** Railway, projekt `niceoneflow.com web`, služba `niceoneflow.com`, start `node server.mjs` (port 8080)
+- **CI/CD:** push na `main` (GitHub `niceoneflow/niceoneflow.com`) se nasadí sám
 - **Domény:** niceoneflow.com a www.niceoneflow.com (www přesměruje server na adresu bez www); DNS u Active24
+  (správa admin.active24.cz, jmenné servery Websupport). Kořen domény nesmí mít CNAME, proto ANAME:
+
+  | Záznam | Název | Hodnota |
+  | --- | --- | --- |
+  | ANAME | `niceoneflow.com` | `mpn3az8i.up.railway.app` |
+  | CNAME | `www` | `xtz21l9c.up.railway.app` |
+  | TXT | `_railway-verify`, `_railway-verify.www` | ověření domény v Railway (hodnoty ukáže Railway u domény) |
+
+  Při přesunu služby jinam Railway pustí doménu až po odebrání ze staré služby: odebrat, přidat v nové,
+  přepsat cíle a TXT výš. Mezitím web neběží.
